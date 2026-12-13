@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>VPN Accounts</title>
+    <style>
+      :root {
+        --bg: #f3f0e8;
+        --raise: #faf8f3;
+        --ink: #1c1b18;
+        --dim: #5f5c53;
+        --faint: #8f8b7f;
+        --rule: #dcd7c9;
+        --rule-strong: #1c1b18;
+        --free: #2e6b43;
+        --used: #b0452d;
+        --hover: #ebe7db;
+        --serif:
+          "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #151412;
+          --raise: #1b1a17;
+          --ink: #ebe7dc;
+          --dim: #a09b8d;
+          --faint: #6f6b60;
+          --rule: #2b2924;
+          --rule-strong: #ebe7dc;
+          --free: #8fc79a;
+          --used: #de8f78;
+          --hover: #201e1b;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 20px 80px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      :is(button, input):focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      /* ---------- Top ---------- */
+      .top {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        padding: 28px 0 18px;
+      }
+      .top h1 {
+        margin: 0;
+        font: 600 22px/1 var(--serif);
+        letter-spacing: -0.01em;
+      }
+      .stamp {
+        color: var(--faint);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        flex: 1;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 2px 0;
+        font-size: 13px;
+        color: var(--dim);
+        border-bottom: 1px solid var(--rule);
+      }
+      .link:hover {
+        color: var(--ink);
+        border-color: var(--ink);
+      }
+      .link:disabled {
+        color: var(--faint);
+        cursor: default;
+        border-color: var(--rule);
+      }
+
+      /* ---------- Hero ---------- */
+      .next {
+        border-top: 2px solid var(--rule-strong);
+        padding: 18px 0 22px;
+      }
+      .label {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .label span:last-child {
+        letter-spacing: 0;
+        text-transform: none;
+        font-variant-numeric: tabular-nums;
+        color: var(--faint);
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 10px;
+      }
+      .pick-name {
+        flex: 1;
+        min-width: 0;
+        font: 500 clamp(22px, 5.5vw, 34px)/1.15 var(--mono);
+        letter-spacing: -0.02em;
+        overflow-wrap: anywhere;
+      }
+      .pick-name.empty {
+        font: italic 400 22px/1.2 var(--serif);
+        color: var(--dim);
+        letter-spacing: 0;
+      }
+      .primary {
+        flex: none;
+        height: 40px;
+        padding: 0 18px;
+        background: var(--ink);
+        color: var(--bg);
+        border: 0;
+        border-radius: 2px;
+        font-weight: 600;
+        font-size: 14px;
+        min-width: 88px;
+      }
+      .primary:hover {
+        opacity: 0.88;
+      }
+      .primary:active {
+        transform: translateY(1px);
+      }
+      .primary:disabled {
+        opacity: 0.25;
+        cursor: default;
+        transform: none;
+      }
+
+      /* tally: one tick per account */
+      .tally {
+        display: flex;
+        height: 22px;
+        margin-top: 20px;
+        align-items: stretch;
+      }
+      .tick {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 10px;
+      }
+      .tick.u {
+        background: var(--used);
+        opacity: 0.85;
+      }
+      .tick.f {
+        background: var(--free);
+      }
+      .tick.first {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+        position: relative;
+        z-index: 1;
+      }
+      .legend {
+        display: flex;
+        gap: 18px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+      }
+      .legend .u i {
+        background: var(--used);
+      }
+      .legend .f i {
+        background: var(--free);
+      }
+      .legend b {
+        font-weight: 600;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        border-bottom: 1px solid var(--rule);
+        padding-top: 10px;
+      }
+      .tabs {
+        display: flex;
+        gap: 20px;
+        flex: 1;
+      }
+      .tab {
+        background: none;
+        border: 0;
+        padding: 8px 0 10px;
+        color: var(--dim);
+        font-size: 14px;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .tab:hover {
+        color: var(--ink);
+      }
+      .tab[aria-selected="true"] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--ink);
+      }
+      .tab small {
+        margin-left: 5px;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--faint);
+        font-variant-numeric: tabular-nums;
+      }
+      .find {
+        position: relative;
+        margin-bottom: 6px;
+      }
+      .find input {
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        width: 150px;
+        height: 30px;
+        padding: 0 26px 0 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        border-radius: 0;
+        transition:
+          width 0.15s,
+          border-color 0.15s;
+      }
+      .find input::placeholder {
+        color: var(--faint);
+      }
+      .find input:focus {
+        outline: none;
+        width: 210px;
+        border-color: var(--ink);
+      }
+      .find kbd {
+        position: absolute;
+        right: 0;
+        top: 5px;
+        font: 11px var(--mono);
+        color: var(--faint);
+        border: 1px solid var(--rule);
+        padding: 0 5px;
+        pointer-events: none;
+      }
+      .find input:focus + kbd,
+      .find input:not(:placeholder-shown) + kbd {
+        display: none;
+      }
+      .find input::-webkit-search-cancel-button {
+        display: none;
+      }
+
+      /* ---------- Banner ---------- */
+      .banner {
+        display: none;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        padding: 8px 12px;
+        font-size: 13px;
+        border-left: 3px solid var(--used);
+        background: var(--raise);
+      }
+      .banner.show {
+        display: flex;
+      }
+      .banner span {
+        flex: 1;
+      }
+
+      /* ---------- List ---------- */
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        border-bottom: 1px solid var(--rule);
+      }
+      li.note {
+        padding: 28px 0;
+        color: var(--faint);
+        font-family: var(--serif);
+        font-style: italic;
+      }
+      .row {
+        all: unset;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: 34px 1fr auto 52px;
+        align-items: center;
+        gap: 12px;
+      }
+      .row:hover,
+      .row:focus-visible,
+      .row.flash {
+        background: var(--hover);
+      }
+      .row:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: -2px;
+      }
+      .idx {
+        text-align: right;
+        font-size: 12px;
+        color: var(--faint);
+        font-variant-numeric: tabular-nums;
+      }
+      .name {
+        font: 15px var(--mono);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row.u .name {
+        color: var(--dim);
+      }
+      .state {
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--dim);
+      }
+      .state i {
+        width: 7px;
+        height: 7px;
+        background: var(--free);
+      }
+      .row.u .state i {
+        background: var(--used);
+      }
+      .act {
+        font-size: 12px;
+        color: var(--faint);
+        text-align: right;
+        padding-right: 4px;
+        opacity: 0;
+      }
+      .row:hover .act,
+      .row:focus-visible .act,
+      .act.on {
+        opacity: 1;
+      }
+      .act.on {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .act.bad {
+        color: var(--used);
+      }
+      @media (hover: none) {
+        .act {
+          opacity: 0.7;
+        }
+      }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        z-index: 10;
+        transform: translate(-50%, 12px);
+        opacity: 0;
+        pointer-events: none;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 9px 14px;
+        font-size: 13px;
+        border-radius: 2px;
+        max-width: calc(100vw - 40px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition:
+          opacity 0.15s,
+          transform 0.15s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .toast code {
+        font-family: var(--mono);
+      }
+
+      @media (max-width: 560px) {
+        .wrap {
+          padding: 0 16px 80px;
+        }
+        .top {
+          padding-top: 20px;
+          flex-wrap: wrap;
+          row-gap: 4px;
+        }
+        .stamp {
+          order: 3;
+          flex-basis: 100%;
+        }
+        .top h1 {
+          flex: 1;
+        }
+        .pick {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+        }
+        .primary {
+          height: 44px;
+        }
+        .controls {
+          flex-wrap: wrap;
+          gap: 0;
+        }
+        .tabs {
+          flex-basis: 100%;
+        }
+        .find {
+          order: 3;
+          flex-basis: 100%;
+          margin: 0 0 8px;
+        }
+        .find input,
+        .find input:focus {
+          width: 100%;
+        }
+        .row {
+          grid-template-columns: 28px 1fr auto;
+          min-height: 48px;
+        }
+        .act {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>VPN Accounts</h1>
+        <span class="stamp" id="stamp"></span>
+        <button class="link" id="refresh" type="button">Refresh</button>
+      </header>
+
+      <section class="next" aria-labelledby="nextLabel">
+        <div class="label">
+          <span id="nextLabel">Next untouched</span><span id="nextMeta"></span>
+        </div>
+        <div class="pick">
+          <div class="pick-name empty" id="pickName">Loading…</div>
+          <button class="primary" id="pickBtn" type="button" disabled>
+            Copy
+          </button>
+        </div>
+        <div class="tally" id="tally" aria-hidden="true"></div>
+        <div class="legend">
+          <span class="u"><i></i><b id="nUsed">0</b> used</span>
+          <span class="f"><i></i><b id="nFree">0</b> untouched</span>
+        </div>
+      </section>
+
+      <div class="banner" id="banner" role="alert">
+        <span id="bannerText"></span>
+        <button class="link" id="retry" type="button">Retry</button>
+      </div>
+
+      <div class="controls">
+        <div class="tabs" role="tablist" aria-label="Filter by status">
+          <button class="tab" role="tab" data-tab="free" type="button">
+            Untouched<small id="cFree">0</small>
+          </button>
+          <button class="tab" role="tab" data-tab="used" type="button">
+            Used<small id="cUsed">0</small>
+          </button>
+          <button class="tab" role="tab" data-tab="all" type="button">
+            All<small id="cAll">0</small>
+          </button>
+        </div>
+        <div class="find">
+          <input
+            id="q"
+            type="search"
+            placeholder="Search"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search accounts"
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+      </div>
+
+      <ul id="list"></ul>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        // SET YOUR URL HERE
+        const DATA_URL =
+          "https://raw.githubusercontent.com/callmeEBi/winaccs/refs/heads/main/main.txt";
+        const STALE_MS = 60000;
+
+        const $ = (id) => document.getElementById(id);
+        const refreshBtn = $("refresh"),
+          q = $("q"),
+          list = $("list");
+
+        let data = { used: [], free: [] };
+        let tab = "free";
+        try {
+          tab = localStorage.getItem("vpn-tab") || "free";
+        } catch {}
+        let loaded = false,
+          loading = false,
+          lastLoad = 0,
+          toastTimer;
+
+        // Before the first blank line = Used. After it = Untouched.
+        // No blank line = everything Untouched. Extra blank lines are ignored.
+        function parseAccounts(text) {
+          const lines = text
+            .replace(/^\uFEFF/, "")
+            .split(/\r?\n/)
+            .map((l) => l.trim());
+          const before = [],
+            after = [];
+          let seenName = false,
+            separatorFound = false;
+          for (const line of lines) {
+            if (line === "") {
+              if (seenName) separatorFound = true;
+              continue;
+            }
+            seenName = true;
+            (separatorFound ? after : before).push(line);
+          }
+          return separatorFound
+            ? { used: before, free: after }
+            : { used: [], free: before };
+        }
+
+        /* ---------- Clipboard + toast ---------- */
+        async function writeClipboard(text) {
+          if (navigator.clipboard && window.isSecureContext)
+            return navigator.clipboard.writeText(text);
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          if (!ok) throw new Error("copy failed");
+        }
+
+        function toast(html, isText) {
+          const t = $("toast");
+          if (isText) t.textContent = html;
+          else t.innerHTML = html;
+          t.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => t.classList.remove("show"), 1600);
+        }
+
+        async function copy(name, row, act) {
+          try {
+            await writeClipboard(name);
+            const c = document.createElement("span");
+            c.append("Copied ");
+            const code = document.createElement("code");
+            code.textContent = name;
+            c.appendChild(code);
+            $("toast").replaceChildren(c);
+            toast($("toast").innerHTML);
+            if (act) {
+              act.textContent = "Copied";
+              act.classList.add("on");
+            }
+          } catch {
+            toast("Couldn't copy. Select the name manually.", true);
+            if (act) {
+              act.textContent = "Failed";
+              act.classList.add("on", "bad");
+            }
+          }
+          if (row) {
+            row.classList.add("flash");
+            setTimeout(() => row.classList.remove("flash"), 220);
+          }
+          if (act)
+            setTimeout(() => {
+              act.textContent = "Copy";
+              act.classList.remove("on", "bad");
+            }, 1200);
+        }
+
+        /* ---------- Render ---------- */
+        function el(tag, cls, text) {
+          const e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        }
+
+        function renderHero() {
+          const { used, free } = data;
+          const total = used.length + free.length;
+          const first = free[0];
+
+          const pn = $("pickName");
+          pn.className = "pick-name" + (first ? "" : " empty");
+          pn.textContent = !loaded
+            ? "Loading…"
+            : first || (total ? "Everything is used." : "No accounts found.");
+          $("pickBtn").disabled = !first;
+          $("nextMeta").textContent =
+            loaded && total ? free.length + " of " + total + " left" : "";
+          $("nUsed").textContent = used.length;
+          $("nFree").textContent = free.length;
+
+          const tally = $("tally");
+          tally.style.gap = total > 150 ? "0" : total > 70 ? "1px" : "2px";
+          const frag = document.createDocumentFragment();
+          used.forEach((n) => {
+            const t = el("span", "tick u");
+            t.title = n;
+            frag.appendChild(t);
+          });
+          free.forEach((n, i) => {
+            const t = el("span", "tick f" + (i === 0 ? " first" : ""));
+            t.title = n;
+            frag.appendChild(t);
+          });
+          tally.replaceChildren(frag);
+        }
+
+        function renderTabs() {
+          document
+            .querySelectorAll(".tab")
+            .forEach((b) =>
+              b.setAttribute("aria-selected", String(b.dataset.tab === tab)),
+            );
+          $("cFree").textContent = data.free.length;
+          $("cUsed").textContent = data.used.length;
+          $("cAll").textContent = data.used.length + data.free.length;
+        }
+
+        function renderList() {
+          const query = q.value.trim().toLowerCase();
+          const items = [];
+          if (tab !== "free")
+            data.used.forEach((n, i) => items.push({ n, i: i + 1, u: true }));
+          if (tab !== "used")
+            data.free.forEach((n, i) => items.push({ n, i: i + 1, u: false }));
+          const shown = query
+            ? items.filter((x) => x.n.toLowerCase().includes(query))
+            : items;
+
+          if (!shown.length) {
+            const li = el(
+              "li",
+              "note",
+              !loaded
+                ? "Loading…"
+                : query
+                  ? "Nothing matches “" + q.value.trim() + "”."
+                  : "Nothing here.",
+            );
+            return list.replaceChildren(li);
+          }
+
+          const frag = document.createDocumentFragment();
+          for (const x of shown) {
+            const li = document.createElement("li");
+            const b = el("button", "row " + (x.u ? "u" : "f"));
+            b.type = "button";
+            b.setAttribute(
+              "aria-label",
+              "Copy " + x.n + (x.u ? ", used" : ", untouched"),
+            );
+            const act = el("span", "act", "Copy");
+            const state = el("span", "state");
+            state.append(
+              document.createElement("i"),
+              x.u ? "Used" : "Untouched",
+            );
+            b.append(
+              el("span", "idx", x.i),
+              el("span", "name", x.n),
+              state,
+              act,
+            );
+            b.addEventListener("click", () => copy(x.n, b, act));
+            li.appendChild(b);
+            frag.appendChild(li);
+          }
+          list.replaceChildren(frag);
+        }
+
+        function render() {
+          renderHero();
+          renderTabs();
+          renderList();
+        }
+
+        /* ---------- Load ---------- */
+        function setError(msg) {
+          $("bannerText").textContent = msg || "";
+          $("banner").classList.toggle("show", !!msg);
+        }
+
+        async function load() {
+          if (loading) return;
+          loading = true;
+          refreshBtn.disabled = true;
+          refreshBtn.textContent = "Refreshing…";
+          setError("");
+          try {
+            const sep = DATA_URL.includes("?") ? "&" : "?";
+            const res = await fetch(DATA_URL + sep + "t=" + Date.now(), {
+              cache: "no-store",
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            data = parseAccounts(await res.text());
+            lastLoad = Date.now();
+            $("stamp").textContent =
+              "Updated " +
+              new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              });
+          } catch (e) {
+            setError(
+              "Couldn't load the accounts file (" +
+                e.message +
+                ")." +
+                (lastLoad
+                  ? " Showing the last loaded data."
+                  : " Check DATA_URL."),
+            );
+          } finally {
+            loaded = true;
+            loading = false;
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = "Refresh";
+            render();
+          }
+        }
+
+        /* ---------- Events ---------- */
+        refreshBtn.addEventListener("click", load);
+        $("retry").addEventListener("click", load);
+        $("pickBtn").addEventListener(
+          "click",
+          () => data.free[0] && copy(data.free[0]),
+        );
+        q.addEventListener("input", renderList);
+
+        document.querySelectorAll(".tab").forEach((b) =>
+          b.addEventListener("click", () => {
+            tab = b.dataset.tab;
+            try {
+              localStorage.setItem("vpn-tab", tab);
+            } catch {}
+            renderTabs();
+            renderList();
+          }),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          const t = e.target,
+            typing = t === q;
+          if (
+            e.key === "/" &&
+            !typing &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            !e.altKey
+          ) {
+            e.preventDefault();
+            q.focus();
+            q.select();
+            return;
+          }
+          if (e.key === "Escape" && typing) {
+            if (q.value) {
+              q.value = "";
+              renderList();
+            } else q.blur();
+            return;
+          }
+          const row = t.closest && t.closest(".row");
+          if (!row && !(typing && e.key === "ArrowDown")) return;
+          const rows = [...list.querySelectorAll(".row")];
+          if (!rows.length) return;
+          let i = row ? rows.indexOf(row) : -1;
+          if (e.key === "ArrowDown") i = Math.min(i + 1, rows.length - 1);
+          else if (e.key === "ArrowUp") {
+            if (i <= 0) {
+              q.focus();
+              e.preventDefault();
+              return;
+            }
+            i--;
+          } else if (e.key === "Home" && row) i = 0;
+          else if (e.key === "End" && row) i = rows.length - 1;
+          else return;
+          e.preventDefault();
+          rows[i].focus();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && loaded && Date.now() - lastLoad > STALE_MS)
+            load();
+        });
+
+        render();
+        load();
+      })();
+    </script>
+  </body>
+</html>
